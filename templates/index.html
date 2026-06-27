@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeDesign AI | Floor Plan Generator</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Poppins", sans-serif; }
+
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    .navbar {
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 5%;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo { font-size: 20px; font-weight: 700; color: #60a5fa; }
+    .logo span { color: #34d399; }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+
+    .btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; }
+    .btn-primary:hover { box-shadow: 0 4px 15px rgba(59,130,246,0.4); }
+    .btn-success { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; }
+    .btn-danger { background: #dc2626; color: white; font-size: 10px; padding: 4px 8px; }
+    .btn-ghost { background: rgba(255,255,255,0.1); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.2); }
+
+    .generate-btn {
+      padding: 10px 24px;
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .generate-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(139,92,246,0.4); }
+    .generate-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* AI Generator */
+    .ai-hero { padding: 25px 5%; text-align: center; background: linear-gradient(135deg, rgba(139,92,246,0.1), rgba(59,130,246,0.1)); border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .ai-hero h1 { font-size: 26px; margin-bottom: 6px; background: linear-gradient(90deg, #a78bfa, #60a5fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .ai-hero p { color: #94a3b8; font-size: 13px; }
+
+    .land-input-section { padding: 20px 5%; display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+    .input-group { display: flex; flex-direction: column; gap: 5px; }
+    .input-group label { font-size: 11px; font-weight: 600; color: #94a3b8; }
+    .input-group input, .input-group select { padding: 10px 14px; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; background: rgba(255,255,255,0.05); color: #e2e8f0; font-size: 13px; outline: none; width: 160px; }
+    .input-group input:focus, .input-group select:focus { border-color: #8b5cf6; }
+    .input-group select option { background: #1e293b; }
+
+    .loading { display: none; text-align: center; padding: 30px; }
+    .loading.active { display: block; }
+    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1); border-top-color: #8b5cf6; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .suggestions-container { padding: 15px 5%; display: none; }
+    .suggestions-container.active { display: block; }
+    .suggestions-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .suggestions-header h2 { font-size: 18px; }
+    .suggestions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+
+    .suggestion-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; transition: 0.3s; }
+    .suggestion-card:hover { border-color: #3b82f6; transform: translateY(-3px); box-shadow: 0 8px 25px rgba(59,130,246,0.2); }
+
+    .card-header { padding: 12px; background: rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; }
+    .card-header h3 { font-size: 14px; color: #60a5fa; }
+    .card-badge { padding: 3px 8px; border-radius: 15px; font-size: 9px; font-weight: 600; background: rgba(139,92,246,0.2); color: #a78bfa; }
+
+    .floor-tabs { display: flex; gap: 4px; padding: 8px 12px; background: rgba(0,0,0,0.2); }
+    .floor-tab { padding: 5px 12px; border: none; background: rgba(255,255,255,0.1); border-radius: 5px; cursor: pointer; font-size: 10px; font-weight: 600; color: #94a3b8; transition: 0.3s; }
+    .floor-tab.active { background: #3b82f6; color: white; }
+
+    .card-canvas-container { height: 220px; background: #0f172a; position: relative; }
+    .card-canvas-2d { width: 100%; height: 100%; }
+
+    .card-details { padding: 12px; }
+    .room-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+    .room-tag { padding: 3px 8px; border-radius: 12px; font-size: 9px; font-weight: 600; }
+    .room-tag.living { background: rgba(59,130,246,0.2); color: #60a5fa; }
+    .room-tag.bedroom, .room-tag.masterbedroom { background: rgba(139,92,246,0.2); color: #a78bfa; }
+    .room-tag.kitchen { background: rgba(34,197,94,0.2); color: #4ade80; }
+    .room-tag.bathroom { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .room-tag.diningroom { background: rgba(239,68,68,0.2); color: #f87171; }
+    .room-tag.balcony { background: rgba(168,85,247,0.2); color: #c084fc; }
+    .room-tag.parking { background: rgba(100,116,139,0.2); color: #94a3b8; }
+    .room-tag.store { background: rgba(234,179,8,0.2); color: #facc15; }
+    .room-tag.stairs { background: rgba(234,179,8,0.2); color: #facc15; }
+
+    .stats-row { display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8; margin-bottom: 6px; }
+    .stats-row strong { color: #e2e8f0; }
+
+    .card-actions { padding: 10px 12px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; gap: 8px; }
+    .card-actions button { flex: 1; padding: 7px; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+    .select-btn { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; border: none; }
+    .select-btn:hover { box-shadow: 0 4px 12px rgba(34,197,94,0.4); }
+    .download-btn { background: rgba(255,255,255,0.1); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.2); }
+
+    /* Editor */
+    .editor-workspace { padding: 16px 5%; display: grid; grid-template-columns: 230px 1fr 230px; gap: 12px; }
+    .panel { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; }
+    .panel h3 { font-size: 11px; margin-bottom: 8px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group { margin-bottom: 6px; }
+    .form-group label { display: block; font-size: 9px; font-weight: 600; margin-bottom: 2px; color: #64748b; }
+    .form-group input, .form-group select { width: 100%; padding: 6px 8px; border: 1px solid rgba(255,255,255,0.1); border-radius: 5px; background: rgba(255,255,255,0.05); color: #e2e8f0; font-size: 10px; }
+    .form-group input:focus, .form-group select:focus { border-color: #3b82f6; }
+    .form-group select option { background: #1e293b; }
+    .full-btn { width: 100%; margin-top: 6px; }
+
+    .room-list { margin-top: 8px; max-height: 180px; overflow-y: auto; }
+    .room-item { background: rgba(255,255,255,0.05); padding: 6px 8px; border-radius: 5px; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid #22c55e; }
+    .room-item span { font-size: 9px; font-weight: 500; }
+    .room-item .room-info { display: flex; flex-direction: column; gap: 1px; }
+    .room-item .room-dims { font-size: 8px; color: #64748b; }
+
+    .canvas-area { min-height: 450px; }
+    .canvas-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .canvas-header h2 { font-size: 13px; }
+
+    .editor-floor-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+    .editor-floor-tab { padding: 6px 14px; border: none; background: rgba(255,255,255,0.1); border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; color: #94a3b8; transition: 0.3s; }
+    .editor-floor-tab.active { background: #3b82f6; color: white; }
+
+    #canvas2d { width: 100%; height: 380px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; background: #0f172a; cursor: default; }
+
+    .summary-box { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+    .summary-box p { display: flex; justify-content: space-between; margin: 4px 0; font-size: 9px; color: #94a3b8; }
+    .summary-box strong { color: #60a5fa; }
+
+    .cost-card { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; padding: 10px; border-radius: 8px; margin-top: 8px; }
+    .cost-card h4 { font-size: 10px; margin-bottom: 3px; opacity: 0.9; }
+    .cost-card h2 { font-size: 16px; margin-bottom: 3px; }
+    .cost-card p { font-size: 8px; opacity: 0.8; }
+
+    .project-list { margin-top: 6px; max-height: 120px; overflow-y: auto; }
+    .project-item { background: rgba(255,255,255,0.05); padding: 6px 8px; border-radius: 5px; margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid #3b82f6; cursor: pointer; }
+    .project-item:hover { background: rgba(255,255,255,0.08); }
+    .project-item span { font-size: 9px; font-weight: 500; }
+    .empty-state { text-align: center; padding: 12px; color: #475569; font-size: 10px; }
+
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 200; align-items: center; justify-content: center; }
+    .modal-overlay.active { display: flex; }
+    .modal { background: #1e293b; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 18px; width: 90%; max-width: 320px; }
+    .modal h3 { margin-bottom: 10px; font-size: 14px; }
+    .modal-actions { display: flex; gap: 6px; margin-top: 10px; }
+    .modal-actions button { flex: 1; }
+
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #22c55e; color: white; padding: 10px 16px; border-radius: 8px; font-size: 11px; font-weight: 600; z-index: 300; display: none; }
+    .toast.show { display: block; animation: slideUp 0.3s ease; }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .footer { margin-top: 15px; padding: 12px; text-align: center; color: #475569; font-size: 9px; border-top: 1px solid rgba(255,255,255,0.05); }
+
+    @media (max-width: 1050px) { .editor-workspace { grid-template-columns: 1fr; } }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <div class="logo">Home<span>Design</span> AI</div>
+    <div style="display:none; gap:8px;" id="editorBtns">
+      <button class="btn btn-ghost" onclick="download2D()">Download</button>
+      <button class="btn btn-primary" onclick="saveProject()">Save</button>
+      <button class="btn btn-ghost" onclick="showAIGenerator()">New Plan</button>
+    </div>
+  </nav>
+
+  <!-- AI Generator -->
+  <div class="section active" id="aiSection">
+    <div class="ai-hero">
+      <h1>AI Floor Plan Generator</h1>
+      <p>Enter land measurements to generate multi-floor house designs</p>
+    </div>
+
+    <section class="land-input-section">
+      <div class="input-group"><label>Land Width (ft)</label><input type="number" id="landWidth" value="40" min="10"></div>
+      <div class="input-group"><label>Land Length (ft)</label><input type="number" id="landLength" value="60" min="10"></div>
+      <div class="input-group">
+        <label>Floors</label>
+        <select id="aiFloors">
+          <option value="1">1 Floor</option>
+          <option value="2" selected>2 Floors</option>
+          <option value="3">3 Floors</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Bedrooms (per floor)</label>
+        <select id="aiBedrooms">
+          <option value="2">2 BHK</option>
+          <option value="3" selected>3 BHK</option>
+          <option value="4">4 BHK</option>
+        </select>
+      </div>
+      <button class="generate-btn" id="generateBtn" onclick="generatePlans()">Generate Plans</button>
+    </section>
+
+    <div class="loading" id="loading"><div class="spinner"></div><p style="color:#94a3b8;">AI generating floor plans...</p></div>
+
+    <section class="suggestions-container" id="suggestionsContainer">
+      <div class="suggestions-header">
+        <h2>Generated Floor Plans</h2>
+        <button class="btn btn-ghost" onclick="generatePlans()">Regenerate</button>
+      </div>
+      <div class="suggestions-grid" id="suggestionsGrid"></div>
+    </section>
+  </div>
+
+  <!-- Editor -->
+  <div class="section" id="editorSection">
+    <main class="editor-workspace">
+      <aside class="panel">
+        <h3>Project Details</h3>
+        <div class="form-group"><label>Name</label><input type="text" id="projectName" placeholder="My Home"></div>
+        <div class="form-group"><label>Owner</label><input type="text" id="ownerName" placeholder="Your name"></div>
+        <div class="form-group">
+          <label>Quality</label>
+          <select id="quality" onchange="updateSummary()">
+            <option value="Basic">Basic ₹1500/sqft</option>
+            <option value="Standard" selected>Standard ₹2000/sqft</option>
+            <option value="Premium">Premium ₹2800/sqft</option>
+          </select>
+        </div>
+        <button class="btn btn-primary full-btn" onclick="saveProject()">Save Project</button>
+        <button class="btn btn-ghost full-btn" style="margin-top:6px;" onclick="showAIGenerator()">AI Generator</button>
+
+        <h3 style="margin-top:10px;">Add Room (<span id="currentFloorLabel">Ground Floor</span>)</h3>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="roomType">
+            <option value="Living Room">Living Room</option>
+            <option value="Bedroom">Bedroom</option>
+            <option value="Kitchen">Kitchen</option>
+            <option value="Bathroom">Bathroom</option>
+            <option value="Dining Room">Dining Room</option>
+            <option value="Balcony">Balcony</option>
+            <option value="Stairs">Stairs</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <div class="form-group" style="flex:1;"><label>Width</label><input type="number" id="roomWidth" value="12" min="3"></div>
+          <div class="form-group" style="flex:1;"><label>Length</label><input type="number" id="roomLength" value="10" min="3"></div>
+        </div>
+        <button class="btn btn-success full-btn" onclick="addRoom()">+ Add Room</button>
+
+        <h3 style="margin-top:10px;">Rooms (<span id="roomListFloorLabel">Ground Floor</span>)</h3>
+        <div class="room-list" id="roomList"></div>
+      </aside>
+
+      <section class="panel canvas-area">
+        <div class="canvas-header"><h2>Floor Plan</h2></div>
+        <div class="editor-floor-tabs" id="editorFloorTabs"></div>
+        <canvas id="canvas2d"></canvas>
+        <div style="margin-top:6px;"><span style="font-size:9px; color:#64748b;">Drag to move | Drag edges to resize | Double-click to edit</span></div>
+      </section>
+
+      <aside class="panel">
+        <h3>Summary</h3>
+        <div class="summary-box">
+          <p><span>Total Rooms</span> <strong id="totalRooms">0</strong></p>
+          <p><span>Total Area</span> <strong id="totalArea">0 sqft</strong></p>
+          <p><span>Land</span> <strong id="landArea">-</strong></p>
+          <p><span>Floors</span> <strong id="summaryFloors">1</strong></p>
+        </div>
+        <div class="cost-card">
+          <h4>Estimated Cost</h4>
+          <h2 id="cost">₹0</h2>
+          <p id="costBreakdown">Add rooms</p>
+        </div>
+        <h3 style="margin-top:10px;">Saved Projects</h3>
+        <div class="project-list" id="projectList"><div class="empty-state"><p>No projects</p></div></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal">
+      <h3>Edit Room</h3>
+      <input type="hidden" id="editRoomId">
+      <div class="form-group"><label>Type</label><input type="text" id="editRoomType"></div>
+      <div style="display:flex; gap:6px;">
+        <div class="form-group" style="flex:1;"><label>Width</label><input type="number" id="editRoomWidth" min="3"></div>
+        <div class="form-group" style="flex:1;"><label>Length</label><input type="number" id="editRoomLength" min="3"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="deleteEditedRoom()">Delete</button>
+        <button class="btn btn-primary" onclick="saveRoomEdit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <footer class="footer">&copy; 2026 HomeDesign AI</footer>
+
+  <script>
+    const API_BASE = '';
+    let currentProjectId = null;
+    let allFloors = {}; // { 1: [rooms], 2: [rooms], ... }
+    let currentFloor = 1;
+    let totalFloors = 1;
+    let suggestions = [];
+    let selectedPlanData = null;
+
+    let canvasState = { scale: 1, offsetX: 0, offsetY: 0, landWidth: 0, landLength: 0 };
+    let dragState = { isDragging: false, isResizing: false, resizeEdge: null, roomId: null, startX: 0, startY: 0, startRoomX: 0, startRoomY: 0, startWidth: 0, startLength: 0 };
+
+    function getFloorName(n) {
+      if (n === 1) return 'Ground Floor';
+      if (n === 2) return 'First Floor';
+      if (n === 3) return 'Second Floor';
+      if (n === 4) return 'Third Floor';
+      return `Floor ${n - 1}`;
+    }
+
+    function getFloorShortName(n) {
+      if (n === 1) return 'Ground';
+      if (n === 2) return 'First';
+      if (n === 3) return 'Second';
+      if (n === 4) return 'Third';
+      return `${n - 1}`;
+    }
+
+    const ROOM_COLORS = {
+      'Living Room': { fill: 'rgba(59,130,246,0.3)', stroke: '#3b82f6', text: '#60a5fa' },
+      'Bedroom': { fill: 'rgba(139,92,246,0.3)', stroke: '#8b5cf6', text: '#a78bfa' },
+      'Master Bedroom': { fill: 'rgba(139,92,246,0.3)', stroke: '#8b5cf6', text: '#a78bfa' },
+      'Kitchen': { fill: 'rgba(34,197,94,0.3)', stroke: '#22c55e', text: '#4ade80' },
+      'Bathroom': { fill: 'rgba(245,158,11,0.3)', stroke: '#f59e0b', text: '#fbbf24' },
+      'Dining Room': { fill: 'rgba(239,68,68,0.3)', stroke: '#ef4444', text: '#f87171' },
+      'Balcony': { fill: 'rgba(168,85,247,0.3)', stroke: '#a855f7', text: '#c084fc' },
+      'Stairs': { fill: 'rgba(234,179,8,0.3)', stroke: '#eab308', text: '#facc15' }
+    };
+
+    const ROOM_COLORS_2D = {
+      'Living Room': { fill: '#1e3a5f', stroke: '#3b82f6', text: '#60a5fa' },
+      'Bedroom': { fill: '#2d1b4e', stroke: '#8b5cf6', text: '#a78bfa' },
+      'Master Bedroom': { fill: '#2d1b4e', stroke: '#8b5cf6', text: '#a78bfa' },
+      'Kitchen': { fill: '#14532d', stroke: '#22c55e', text: '#4ade80' },
+      'Bathroom': { fill: '#451a03', stroke: '#f59e0b', text: '#fbbf24' },
+      'Dining Room': { fill: '#450a0a', stroke: '#ef4444', text: '#f87171' },
+      'Balcony': { fill: '#3b0764', stroke: '#a855f7', text: '#c084fc' },
+      'Stairs': { fill: '#422006', stroke: '#eab308', text: '#facc15' }
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // ==================== SECTION SWITCH ====================
+    function showAIGenerator() {
+      document.getElementById('aiSection').classList.add('active');
+      document.getElementById('editorSection').classList.remove('active');
+      document.getElementById('editorBtns').style.display = 'none';
+    }
+
+    function showEditor() {
+      document.getElementById('aiSection').classList.remove('active');
+      document.getElementById('editorSection').classList.add('active');
+      document.getElementById('editorBtns').style.display = 'flex';
+    }
+
+    // ==================== AI LAYOUT GENERATORS ====================
+    function generateFloorLayout(w, l, bedrooms, floorIndex) {
+      const layouts = [];
+      const generators = [generateLayoutA, generateLayoutB, generateLayoutC, generateLayoutD];
+      const gen = generators[floorIndex % generators.length];
+      const rooms = gen(w, l, bedrooms);
+      const stairsW = 5, stairsL = 5;
+      const living = rooms.find(r => r.room_type === 'Living Room');
+      let sx, sy;
+      if (living) {
+        sx = living.posX + living.width - stairsW;
+        sy = living.posY + living.length - stairsL;
+      } else {
+        sx = w - stairsW;
+        sy = l - stairsL;
+      }
+      rooms.push({ room_type: 'Stairs', width: stairsW, length: stairsL, area: stairsW * stairsL, posX: sx, posY: sy });
+      return rooms;
+    }
+
+    function generateLayoutA(w, l, bedrooms) {
+      const rooms = [];
+      let x = 0, y = 0;
+      const livingW = Math.floor(w * 0.55);
+      const livingL = Math.floor(l * 0.4);
+      rooms.push({ room_type: 'Living Room', width: livingW, length: livingL, area: livingW * livingL, posX: x, posY: y });
+      x += livingW;
+      rooms.push({ room_type: 'Kitchen', width: w - livingW, length: livingL, area: (w - livingW) * livingL, posX: x, posY: y });
+      y += livingL; x = 0;
+      const bW = Math.floor(w * 0.5);
+      const bL = Math.floor(l * 0.35);
+      rooms.push({ room_type: 'Master Bedroom', width: bW, length: bL, area: bW * bL, posX: x, posY: y });
+      rooms.push({ room_type: 'Bedroom', width: w - bW, length: bL, area: (w - bW) * bL, posX: bW, posY: y });
+      y += bL; x = 0;
+      if (bedrooms >= 3) {
+        const b3W = Math.floor(w * 0.45);
+        rooms.push({ room_type: 'Bedroom', width: b3W, length: Math.floor(l * 0.15), area: b3W * Math.floor(l * 0.15), posX: x, posY: y });
+        x += b3W;
+      }
+      const bathL = Math.floor(l * 0.15);
+      rooms.push({ room_type: 'Bathroom', width: Math.floor(w * 0.25), length: bathL, area: Math.floor(w * 0.25) * bathL, posX: x, posY: y });
+      return rooms;
+    }
+
+    function generateLayoutB(w, l, bedrooms) {
+      const rooms = [];
+      const halfW = Math.floor(w / 2);
+      const thirdL = Math.floor(l / 3);
+      rooms.push({ room_type: 'Bedroom', width: halfW, length: thirdL, area: halfW * thirdL, posX: 0, posY: 0 });
+      rooms.push({ room_type: 'Bedroom', width: w - halfW, length: thirdL, area: (w - halfW) * thirdL, posX: halfW, posY: 0 });
+      rooms.push({ room_type: 'Living Room', width: halfW, length: thirdL, area: halfW * thirdL, posX: 0, posY: thirdL });
+      rooms.push({ room_type: 'Kitchen', width: w - halfW, length: thirdL, area: (w - halfW) * thirdL, posX: halfW, posY: thirdL });
+      let x = 0;
+      if (bedrooms >= 3) {
+        const b3W = Math.floor(w * 0.4);
+        rooms.push({ room_type: 'Bedroom', width: b3W, length: l - thirdL * 2, area: b3W * (l - thirdL * 2), posX: x, posY: thirdL * 2 });
+        x += b3W;
+      }
+      const remW = bedrooms >= 3 ? w - Math.floor(w * 0.4) : halfW;
+      const remL = l - thirdL * 2;
+      rooms.push({ room_type: 'Bathroom', width: Math.floor(remW * 0.5), length: remL, area: Math.floor(remW * 0.5) * remL, posX: x, posY: thirdL * 2 });
+      return rooms;
+    }
+
+    function generateLayoutC(w, l, bedrooms) {
+      const rooms = [];
+      const stripW = Math.floor(w * 0.65);
+      let y = 0;
+      const r1L = Math.floor(l * 0.35);
+      rooms.push({ room_type: 'Living Room', width: stripW, length: r1L, area: stripW * r1L, posX: 0, posY: y });
+      rooms.push({ room_type: 'Kitchen', width: w - stripW, length: r1L, area: (w - stripW) * r1L, posX: stripW, posY: y });
+      y += r1L;
+      const bedLen = Math.floor((l - r1L) * 0.5);
+      rooms.push({ room_type: 'Master Bedroom', width: stripW, length: bedLen, area: stripW * bedLen, posX: 0, posY: y });
+      rooms.push({ room_type: 'Bathroom', width: w - stripW, length: bedLen, area: (w - stripW) * bedLen, posX: stripW, posY: y });
+      y += bedLen;
+      if (bedrooms >= 3) {
+        rooms.push({ room_type: 'Bedroom', width: Math.floor(w * 0.5), length: l - Math.floor(l * 0.35) - bedLen, area: Math.floor(w * 0.5) * (l - Math.floor(l * 0.35) - bedLen), posX: 0, posY: y });
+      }
+      return rooms;
+    }
+
+    function generateLayoutD(w, l, bedrooms) {
+      const rooms = [];
+      const thirdW = Math.floor(w / 3);
+      rooms.push({ room_type: 'Master Bedroom', width: thirdW * 2, length: Math.floor(l * 0.4), area: thirdW * 2 * Math.floor(l * 0.4), posX: 0, posY: 0 });
+      rooms.push({ room_type: 'Bathroom', width: thirdW, length: Math.floor(l * 0.4), area: thirdW * Math.floor(l * 0.4), posX: thirdW * 2, posY: 0 });
+      let x = 0;
+      const y2 = Math.floor(l * 0.4);
+      rooms.push({ room_type: 'Kitchen', width: thirdW, length: Math.floor(l * 0.3), area: thirdW * Math.floor(l * 0.3), posX: x, posY: y2 });
+      x += thirdW;
+      if (bedrooms >= 3) {
+        rooms.push({ room_type: 'Bedroom', width: thirdW, length: Math.floor(l * 0.3), area: thirdW * Math.floor(l * 0.3), posX: x, posY: y2 });
+        x += thirdW;
+      }
+      rooms.push({ room_type: 'Living Room', width: w - thirdW * (bedrooms >= 3 ? 2 : 1), length: Math.floor(l * 0.3), area: (w - thirdW * (bedrooms >= 3 ? 2 : 1)) * Math.floor(l * 0.3), posX: x, posY: y2 });
+      return rooms;
+    }
+
+    // ==================== GENERATE PLANS ====================
+    async function generatePlans() {
+      const width = parseFloat(document.getElementById('landWidth').value);
+      const length = parseFloat(document.getElementById('landLength').value);
+      const floors = parseInt(document.getElementById('aiFloors').value);
+      const bedrooms = parseInt(document.getElementById('aiBedrooms').value);
+      if (!width || !length || width < 10 || length < 10) { alert('Min 10x10 ft'); return; }
+
+      document.getElementById('loading').classList.add('active');
+      document.getElementById('suggestionsContainer').classList.remove('active');
+      document.getElementById('generateBtn').disabled = true;
+      await new Promise(r => setTimeout(r, 1500));
+
+      const planTypes = ['Modern Open', 'Traditional Grid', 'Compact Efficient', 'Luxury Spacious'];
+      const styles = ['Contemporary', 'Classic', 'Space-Saving', 'Premium'];
+
+      suggestions = [];
+      for (let i = 0; i < 4; i++) {
+        const allFloorsData = {};
+        let totalArea = 0;
+        for (let f = 0; f < floors; f++) {
+          const floorRooms = generateFloorLayout(width, length, bedrooms, i + f);
+          allFloorsData[f + 1] = floorRooms;
+          totalArea += floorRooms.reduce((s, r) => s + r.area, 0);
+        }
+        suggestions.push({
+          id: i, name: planTypes[i], style: styles[i],
+          landWidth: width, landLength: length, floors, bedrooms,
+          totalArea, allFloors: allFloorsData
+        });
+      }
+
+      renderSuggestions();
+      document.getElementById('loading').classList.remove('active');
+      document.getElementById('suggestionsContainer').classList.add('active');
+      document.getElementById('generateBtn').disabled = false;
+    }
+
+    function renderSuggestions() {
+      const grid = document.getElementById('suggestionsGrid');
+      grid.innerHTML = '';
+      suggestions.forEach((s, idx) => {
+        const card = document.createElement('div');
+        card.className = 'suggestion-card';
+
+        const floorTabsHtml = Object.keys(s.allFloors).map((f, fi) =>
+          `<button class="floor-tab ${fi === 0 ? 'active' : ''}" onclick="switchCardFloor(${idx}, ${f}, this)">${getFloorName(parseInt(f))}</button>`
+        ).join('');
+
+        const firstFloorRooms = s.allFloors[1];
+        const roomTags = firstFloorRooms.map(r => `<span class="room-tag ${r.room_type.toLowerCase().replace(' ', '')}">${r.room_type}</span>`).join('');
+
+        card.innerHTML = `
+          <div class="card-header"><h3>${s.name}</h3><span class="card-badge">${s.style}</span></div>
+          <div class="floor-tabs" id="floorTabs-${idx}">${floorTabsHtml}</div>
+          <div class="card-canvas-container"><canvas class="card-canvas-2d" id="canvas2d-${idx}"></canvas></div>
+          <div class="card-details">
+            <div class="room-tags" id="roomTags-${idx}">${roomTags}</div>
+            <div class="stats-row"><span>Land</span><strong>${s.landWidth}x${s.landLength}ft</strong></div>
+            <div class="stats-row"><span>Total Area</span><strong>${s.totalArea}sqft</strong></div>
+            <div class="stats-row"><span>Floors</span><strong>${s.floors}</strong></div>
+          </div>
+          <div class="card-actions">
+            <button class="select-btn" onclick="selectPlan(${idx})">Select Plan</button>
+            <button class="download-btn" onclick="downloadPlan2D(${idx})">Download</button>
+          </div>`;
+        grid.appendChild(card);
+      });
+
+      setTimeout(() => {
+        suggestions.forEach((s, idx) => {
+          drawCard2D(s, idx, 1);
+        });
+      }, 100);
+    }
+
+    function switchCardFloor(cardIdx, floorNum, btn) {
+      const container = btn.parentElement;
+      container.querySelectorAll('.floor-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+
+      const plan = suggestions[cardIdx];
+      drawCard2D(plan, cardIdx, floorNum);
+
+      const rooms = plan.allFloors[floorNum];
+      const roomTags = rooms.map(r => `<span class="room-tag ${r.room_type.toLowerCase().replace(' ', '')}">${r.room_type}</span>`).join('');
+      document.getElementById(`roomTags-${cardIdx}`).innerHTML = roomTags;
+    }
+
+    function drawCard2D(suggestion, idx, floorNum) {
+      const canvas = document.getElementById(`canvas2d-${idx}`);
+      if (!canvas) return;
+      const container = canvas.parentElement;
+      canvas.width = container.clientWidth;
+      canvas.height = 220;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      for (let x = 0; x < canvas.width; x += 12) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      const rooms = suggestion.allFloors[floorNum];
+      if (!rooms || !rooms.length) return;
+
+      const SCALE = Math.min((canvas.width - 30) / suggestion.landWidth, (canvas.height - 30) / suggestion.landLength, 5);
+      const landW = suggestion.landWidth * SCALE;
+      const landH = suggestion.landLength * SCALE;
+      const startX = (canvas.width - landW) / 2;
+      const startY = (canvas.height - landH) / 2;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 3]);
+      ctx.strokeRect(startX, startY, landW, landH);
+      ctx.setLineDash([]);
+
+      rooms.forEach(room => {
+        const w = room.width * SCALE;
+        const h = room.length * SCALE;
+        const x = startX + room.posX * SCALE;
+        const y = startY + room.posY * SCALE;
+        const colors = ROOM_COLORS_2D[room.room_type] || ROOM_COLORS_2D['Living Room'];
+        ctx.fillStyle = colors.fill; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = colors.stroke; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h);
+        if (room.room_type === 'Stairs') {
+          ctx.strokeStyle = colors.stroke; ctx.lineWidth = 0.8;
+          const step = Math.max(4, h / 8);
+          for (let sy = y + step; sy < y + h; sy += step) {
+            ctx.beginPath(); ctx.moveTo(x, sy); ctx.lineTo(x + w, sy); ctx.stroke();
+          }
+          ctx.beginPath(); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h); ctx.stroke();
+        }
+        if (w > 35 && h > 25) {
+          ctx.fillStyle = colors.text; ctx.font = 'bold 8px Poppins'; ctx.textAlign = 'center';
+          ctx.fillText(room.room_type, x + w / 2, y + h / 2 - 4);
+          ctx.font = '6px Poppins';
+          ctx.fillText(`${room.width}'x${room.length}'`, x + w / 2, y + h / 2 + 6);
+        }
+      });
+
+      ctx.fillStyle = '#60a5fa'; ctx.font = 'bold 9px Poppins'; ctx.textAlign = 'left';
+      ctx.fillText(`${suggestion.name} - ${getFloorName(floorNum)}`, 8, 12);
+    }
+
+    function selectPlan(idx) {
+      const plan = suggestions[idx];
+      selectedPlanData = {
+        name: plan.name, floors: plan.floors, landWidth: plan.landWidth, landLength: plan.landLength,
+        allFloors: JSON.parse(JSON.stringify(plan.allFloors))
+      };
+      loadPlanToEditor(selectedPlanData);
+      showEditor();
+      loadProjects();
+    }
+
+    function downloadPlan2D(idx) {
+      const canvas = document.getElementById(`canvas2d-${idx}`);
+      const link = document.createElement('a');
+      link.download = `${suggestions[idx].name.replace(/\s/g, '-').toLowerCase()}-2d.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Downloaded!');
+    }
+
+    // ==================== EDITOR ====================
+    function loadPlanToEditor(plan) {
+      document.getElementById('projectName').value = plan.name;
+      document.getElementById('ownerName').value = '';
+      totalFloors = plan.floors;
+      currentFloor = 1;
+      canvasState.landWidth = plan.landWidth;
+      canvasState.landLength = plan.landLength;
+
+      allFloors = {};
+      Object.keys(plan.allFloors).forEach(f => {
+        allFloors[f] = plan.allFloors[f].map((r, i) => ({
+          id: Date.now() + parseInt(f) * 1000 + i,
+          room_type: r.room_type, width: r.width, length: r.length, area: r.area, posX: r.posX, posY: r.posY
+        }));
+      });
+
+      renderEditorFloorTabs();
+      renderRooms();
+      draw2D();
+      updateSummary();
+      document.getElementById('summaryFloors').textContent = totalFloors;
+      showToast(`"${plan.name}" loaded!`);
+    }
+
+    function renderEditorFloorTabs() {
+      const tabs = document.getElementById('editorFloorTabs');
+      tabs.innerHTML = '';
+      for (let f = 1; f <= totalFloors; f++) {
+        const btn = document.createElement('button');
+        btn.className = `editor-floor-tab ${f === currentFloor ? 'active' : ''}`;
+        btn.textContent = getFloorName(f);
+        btn.onclick = () => switchEditorFloor(f);
+        tabs.appendChild(btn);
+      }
+      document.getElementById('currentFloorLabel').textContent = getFloorShortName(currentFloor);
+      document.getElementById('roomListFloorLabel').textContent = getFloorShortName(currentFloor);
+    }
+
+    function switchEditorFloor(floorNum) {
+      currentFloor = floorNum;
+      document.getElementById('currentFloorLabel').textContent = getFloorShortName(floorNum);
+      document.getElementById('roomListFloorLabel').textContent = getFloorShortName(floorNum);
+      document.querySelectorAll('.editor-floor-tab').forEach((t, i) => {
+        t.classList.toggle('active', i + 1 === floorNum);
+      });
+      renderRooms();
+      draw2D();
+    }
+
+    function getCurrentRooms() {
+      return allFloors[currentFloor] || [];
+    }
+
+    async function saveProject() {
+      const name = document.getElementById('projectName').value.trim();
+      if (!name) { alert('Name required'); return; }
+      const quality = document.getElementById('quality').value;
+      const projectData = {
+        project_name: name,
+        owner_name: document.getElementById('ownerName').value,
+        plot_type: 'Residential',
+        floors: totalFloors,
+        construction_quality: quality,
+        land_width: canvasState.landWidth,
+        land_length: canvasState.landLength
+      };
+      try {
+        let res;
+        if (currentProjectId) {
+          res = await fetch(`${API_BASE}/api/projects/${currentProjectId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(projectData) });
+        } else {
+          res = await fetch(`${API_BASE}/api/projects`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(projectData) });
+        }
+        const data = await res.json();
+        if (data.success) {
+          if (!currentProjectId) currentProjectId = data.project_id;
+          const allRooms = [];
+          Object.keys(allFloors).forEach(f => {
+            allFloors[f].forEach(r => {
+              allRooms.push({ room_type: r.room_type, width: r.width, length: r.length, posX: r.posX, posY: r.posY, floor_number: parseInt(f) });
+            });
+          });
+          await fetch(`${API_BASE}/api/projects/${currentProjectId}/rooms`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rooms: allRooms }) });
+          showToast('Saved!');
+          loadProjects();
+        }
+      } catch (err) { alert('Error'); }
+    }
+
+    async function loadProjects() {
+      try {
+        const res = await fetch(`${API_BASE}/api/projects`);
+        const data = await res.json();
+        const el = document.getElementById('projectList');
+        if (data.success && data.projects.length > 0) {
+          el.innerHTML = data.projects.map(p => `<div class="project-item" onclick="loadProject(${p.id})"><span>${p.project_name}</span><button class="btn btn-danger" onclick="event.stopPropagation();deleteProject(${p.id})">X</button></div>`).join('');
+        } else { el.innerHTML = '<div class="empty-state"><p>No projects</p></div>'; }
+      } catch (err) {}
+    }
+
+    async function loadProject(id) {
+      try {
+        const res = await fetch(`${API_BASE}/api/projects/${id}`);
+        const data = await res.json();
+        if (data.success) {
+          currentProjectId = id;
+          const p = data.project;
+          document.getElementById('projectName').value = p.project_name;
+          document.getElementById('ownerName').value = p.owner_name || '';
+          document.getElementById('quality').value = p.construction_quality || 'Standard';
+          totalFloors = p.floors || 1;
+          currentFloor = 1;
+          canvasState.landWidth = p.land_width || 40;
+          canvasState.landLength = p.land_length || 60;
+
+          allFloors = {};
+          for (let f = 1; f <= totalFloors; f++) { allFloors[f] = []; }
+          data.rooms.forEach(r => {
+            const f = r.floor_number || 1;
+            if (!allFloors[f]) allFloors[f] = [];
+            allFloors[f].push({ id: r.id, room_type: r.room_type, width: r.width, length: r.length, area: r.area, posX: r.position_x || 0, posY: r.position_y || 0 });
+          });
+
+          renderEditorFloorTabs();
+          renderRooms();
+          draw2D();
+          updateSummary();
+          document.getElementById('summaryFloors').textContent = totalFloors;
+          showToast('Loaded!');
+        }
+      } catch (err) { alert('Error'); }
+    }
+
+    async function deleteProject(id) {
+      if (!confirm('Delete?')) return;
+      try {
+        await fetch(`${API_BASE}/api/projects/${id}`, { method: 'DELETE' });
+        if (currentProjectId === id) { currentProjectId = null; allFloors = {}; currentFloor = 1; renderRooms(); draw2D(); updateSummary(); }
+        loadProjects();
+      } catch (err) {}
+    }
+
+    async function addRoom() {
+      const roomType = document.getElementById('roomType').value;
+      const width = parseFloat(document.getElementById('roomWidth').value);
+      const length = parseFloat(document.getElementById('roomLength').value);
+      if (!width || !length || width < 3 || length < 3) { alert('Min 3ft'); return; }
+      const posX = 10 + Math.random() * 200;
+      const posY = 10 + Math.random() * 150;
+
+      if (currentProjectId) {
+        try {
+          const res = await fetch(`${API_BASE}/api/projects/${currentProjectId}/rooms`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room_type: roomType, width, length, position_x: posX, position_y: posY }) });
+          const data = await res.json();
+          if (data.success) getCurrentRooms().push({ id: data.room_id, room_type: roomType, width, length, area: data.area, posX, posY });
+        } catch (err) { return; }
+      } else {
+        getCurrentRooms().push({ id: Date.now(), room_type: roomType, width, length, area: width * length, posX, posY });
+      }
+      renderRooms(); draw2D(); updateSummary();
+    }
+
+    async function removeRoom(id) {
+      if (currentProjectId) { try { await fetch(`${API_BASE}/api/rooms/${id}`, { method: 'DELETE' }); } catch (e) {} }
+      const floorRooms = getCurrentRooms();
+      const idx = floorRooms.findIndex(r => r.id === id);
+      if (idx !== -1) floorRooms.splice(idx, 1);
+      renderRooms(); draw2D(); updateSummary();
+    }
+
+    function renderRooms() {
+      const el = document.getElementById('roomList');
+      const floorRooms = getCurrentRooms();
+      if (floorRooms.length === 0) { el.innerHTML = '<div class="empty-state"><p>No rooms on this floor</p></div>'; return; }
+      el.innerHTML = floorRooms.map(r => `<div class="room-item"><div class="room-info"><span>${r.room_type}</span><span class="room-dims">${r.width}x${r.length}ft = ${r.area}sqft</span></div><div style="display:flex; gap:2px;"><button class="btn btn-ghost" style="padding:2px 5px; font-size:8px;" onclick="openEditModal(${r.id})">Edit</button><button class="btn btn-danger" onclick="removeRoom(${r.id})">X</button></div></div>`).join('');
+    }
+
+    function updateSummary() {
+      let totalArea = 0;
+      Object.values(allFloors).forEach(floorRooms => { totalArea += floorRooms.reduce((s, r) => s + r.area, 0); });
+      const quality = document.getElementById('quality').value;
+      const rates = { 'Basic': 1500, 'Standard': 2000, 'Premium': 2800 };
+      const rate = rates[quality] || 2000;
+      const cost = totalArea * rate;
+      let totalRooms = 0;
+      Object.values(allFloors).forEach(floorRooms => { totalRooms += floorRooms.length; });
+      document.getElementById('totalRooms').textContent = totalRooms;
+      document.getElementById('totalArea').textContent = totalArea + ' sqft';
+      document.getElementById('landArea').textContent = canvasState.landWidth ? `${canvasState.landWidth}x${canvasState.landLength}ft` : '-';
+      document.getElementById('cost').textContent = '₹' + cost.toLocaleString('en-IN');
+      document.getElementById('costBreakdown').textContent = `@ ₹${rate}/sqft (${totalFloors} floor(s))`;
+    }
+
+    // Edit Modal
+    function openEditModal(id) {
+      const room = getCurrentRooms().find(r => r.id === id);
+      if (!room) return;
+      document.getElementById('editRoomId').value = id;
+      document.getElementById('editRoomType').value = room.room_type;
+      document.getElementById('editRoomWidth').value = room.width;
+      document.getElementById('editRoomLength').value = room.length;
+      document.getElementById('editModal').classList.add('active');
+    }
+    function closeEditModal() { document.getElementById('editModal').classList.remove('active'); }
+    async function saveRoomEdit() {
+      const id = parseInt(document.getElementById('editRoomId').value);
+      const roomType = document.getElementById('editRoomType').value;
+      const width = parseFloat(document.getElementById('editRoomWidth').value);
+      const length = parseFloat(document.getElementById('editRoomLength').value);
+      if (!width || !length || width < 3) { alert('Min 3ft'); return; }
+      const room = getCurrentRooms().find(r => r.id === id);
+      if (room) {
+        room.room_type = roomType; room.width = width; room.length = length; room.area = width * length;
+        if (currentProjectId) { try { await fetch(`${API_BASE}/api/rooms/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room_type: roomType, width, length, position_x: room.posX, position_y: room.posY }) }); } catch (e) {} }
+      }
+      closeEditModal(); renderRooms(); draw2D(); updateSummary();
+    }
+    async function deleteEditedRoom() { const id = parseInt(document.getElementById('editRoomId').value); closeEditModal(); await removeRoom(id); }
+
+    // 2D Drawing
+    function draw2D() {
+      const canvas = document.getElementById('canvas2d');
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width - 24;
+      canvas.height = 380;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      for (let x = 0; x < canvas.width; x += 12) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      const floorRooms = getCurrentRooms();
+      if (floorRooms.length === 0) {
+        ctx.fillStyle = '#475569'; ctx.font = '13px Poppins'; ctx.textAlign = 'center';
+        ctx.fillText('Select a plan or add rooms', canvas.width / 2, canvas.height / 2);
+        return;
+      }
+
+      if (canvasState.landWidth > 0) {
+        const SCALE = Math.min((canvas.width - 50) / canvasState.landWidth, (canvas.height - 50) / canvasState.landLength, 7);
+        canvasState.scale = SCALE;
+        const landW = canvasState.landWidth * SCALE;
+        const landH = canvasState.landLength * SCALE;
+        canvasState.offsetX = (canvas.width - landW) / 2;
+        canvasState.offsetY = (canvas.height - landH) / 2;
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 2; ctx.setLineDash([6, 3]);
+        ctx.strokeRect(canvasState.offsetX, canvasState.offsetY, landW, landH);
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.font = '9px Poppins'; ctx.textAlign = 'center';
+        ctx.fillText(`${getFloorName(currentFloor)} | ${canvasState.landWidth}'x${canvasState.landLength}'`, canvas.width / 2, canvasState.offsetY - 6);
+      }
+
+      floorRooms.forEach(room => {
+        const colors = ROOM_COLORS[room.room_type] || ROOM_COLORS['Living Room'];
+        const w = room.width * canvasState.scale;
+        const h = room.length * canvasState.scale;
+        const x = canvasState.offsetX + room.posX * canvasState.scale;
+        const y = canvasState.offsetY + room.posY * canvasState.scale;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(x + 2, y + 2, w, h);
+        ctx.fillStyle = colors.fill; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = dragState.roomId === room.id ? '#fbbf24' : colors.stroke;
+        ctx.lineWidth = dragState.roomId === room.id ? 3 : 2;
+        ctx.strokeRect(x, y, w, h);
+
+        if (room.room_type === 'Stairs') {
+          ctx.strokeStyle = colors.stroke; ctx.lineWidth = 0.8;
+          const step = Math.max(5, h / 8);
+          for (let sy = y + step; sy < y + h; sy += step) {
+            ctx.beginPath(); ctx.moveTo(x, sy); ctx.lineTo(x + w, sy); ctx.stroke();
+          }
+          ctx.beginPath(); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h); ctx.stroke();
+        }
+
+        if (w > 45 && h > 35) {
+          ctx.fillStyle = colors.text; ctx.font = 'bold 10px Poppins'; ctx.textAlign = 'center';
+          ctx.fillText(room.room_type, x + w / 2, y + h / 2 - 6);
+          ctx.font = '8px Poppins';
+          ctx.fillText(`${room.width}'x${room.length}'`, x + w / 2, y + h / 2 + 5);
+          ctx.fillStyle = '#94a3b8'; ctx.font = '7px Poppins';
+          ctx.fillText(`${room.area}sqft`, x + w / 2, y + h / 2 + 15);
+        }
+
+        const ds = Math.min(12, w * 0.12);
+        ctx.strokeStyle = colors.stroke; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x + w - ds, y + h); ctx.arc(x + w - ds, y + h, ds, -Math.PI / 2, 0); ctx.stroke();
+      });
+
+      ctx.fillStyle = '#64748b'; ctx.font = '8px Poppins'; ctx.textAlign = 'left';
+      ctx.fillText(`Scale: 1px = ${(1 / canvasState.scale).toFixed(1)}ft`, 8, canvas.height - 6);
+    }
+
+    // Canvas Interaction
+    function getCanvas() { return document.getElementById('canvas2d'); }
+    function getMousePos(e) { const r = getCanvas().getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function getRoomAtPos(mx, my) {
+      const floorRooms = getCurrentRooms();
+      for (let i = floorRooms.length - 1; i >= 0; i--) {
+        const room = floorRooms[i];
+        const x = canvasState.offsetX + room.posX * canvasState.scale;
+        const y = canvasState.offsetY + room.posY * canvasState.scale;
+        const w = room.width * canvasState.scale;
+        const h = room.length * canvasState.scale;
+        if (mx >= x && mx <= x + w && my >= y && my <= y + h) return room;
+      }
+      return null;
+    }
+    function getResizeEdge(room, mx, my) {
+      const x = canvasState.offsetX + room.posX * canvasState.scale;
+      const y = canvasState.offsetY + room.posY * canvasState.scale;
+      const w = room.width * canvasState.scale;
+      const h = room.length * canvasState.scale;
+      const t = 8;
+      if (Math.abs(mx - (x + w)) < t && Math.abs(my - (y + h)) < t) return 'bottom-right';
+      if (Math.abs(mx - (x + w)) < t && my > y && my < y + h) return 'right';
+      if (Math.abs(my - (y + h)) < t && mx > x && mx < x + w) return 'bottom';
+      return null;
+    }
+
+    getCanvas().addEventListener('mousedown', (e) => {
+      const pos = getMousePos(e);
+      const room = getRoomAtPos(pos.x, pos.y);
+      if (room) {
+        const edge = getResizeEdge(room, pos.x, pos.y);
+        if (edge) { dragState.isResizing = true; dragState.resizeEdge = edge; } else { dragState.isDragging = true; }
+        dragState.roomId = room.id; dragState.startX = pos.x; dragState.startY = pos.y;
+        dragState.startRoomX = room.posX; dragState.startRoomY = room.posY;
+        dragState.startWidth = room.width; dragState.startLength = room.length;
+        getCanvas().style.cursor = edge ? 'nwse-resize' : 'grabbing';
+      }
+    });
+
+    getCanvas().addEventListener('mousemove', (e) => {
+      const pos = getMousePos(e);
+      if (dragState.isDragging || dragState.isResizing) {
+        const room = getCurrentRooms().find(r => r.id === dragState.roomId);
+        if (!room) return;
+        const dx = (pos.x - dragState.startX) / canvasState.scale;
+        const dy = (pos.y - dragState.startY) / canvasState.scale;
+        if (dragState.isDragging) { room.posX = Math.max(0, dragState.startRoomX + dx); room.posY = Math.max(0, dragState.startRoomY + dy); }
+        if (dragState.isResizing) {
+          if (dragState.resizeEdge === 'right' || dragState.resizeEdge === 'bottom-right') room.width = Math.round(Math.max(3, dragState.startWidth + dx));
+          if (dragState.resizeEdge === 'bottom' || dragState.resizeEdge === 'bottom-right') room.length = Math.round(Math.max(3, dragState.startLength + dy));
+          room.area = room.width * room.length;
+        }
+        draw2D();
+        return;
+      }
+      const room = getRoomAtPos(pos.x, pos.y);
+      if (room) { const edge = getResizeEdge(room, pos.x, pos.y); getCanvas().style.cursor = edge ? 'nwse-resize' : 'grab'; }
+      else getCanvas().style.cursor = 'default';
+    });
+
+    getCanvas().addEventListener('mouseup', () => {
+      if (dragState.isDragging || dragState.isResizing) {
+        const room = getCurrentRooms().find(r => r.id === dragState.roomId);
+        if (room && currentProjectId) {
+          fetch(`${API_BASE}/api/rooms/${room.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room_type: room.room_type, width: room.width, length: room.length, position_x: room.posX, position_y: room.posY }) }).catch(console.error);
+        }
+        renderRooms(); updateSummary();
+      }
+      dragState.isDragging = false; dragState.isResizing = false; dragState.roomId = null;
+      getCanvas().style.cursor = 'default';
+    });
+
+    getCanvas().addEventListener('dblclick', (e) => { const pos = getMousePos(e); const room = getRoomAtPos(pos.x, pos.y); if (room) openEditModal(room.id); });
+
+    function download2D() {
+      const canvas = getCanvas();
+      const link = document.createElement('a');
+      link.download = `floor-${getFloorShortName(currentFloor).toLowerCase()}-plan.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Downloaded!');
+    }
+
+    window.addEventListener('load', () => { showAIGenerator(); });
+    window.addEventListener('resize', () => { if (document.getElementById('editorSection').classList.contains('active')) draw2D(); });
+  </script>
+</body>
+</html>
